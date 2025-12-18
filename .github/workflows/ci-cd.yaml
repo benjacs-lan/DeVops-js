@@ -1,4 +1,4 @@
-name: CI/CD Pipeline
+name: CI Pipeline - Build & Push
 
 on:
   push:
@@ -21,7 +21,6 @@ jobs:
         uses: docker/setup-buildx-action@v3
 
       - name: Log in to Docker Hub
-        # Only log in if not a PR, or if you want to push PR builds too (usually not)
         if: github.event_name != 'pull_request'
         uses: docker/login-action@v3
         with:
@@ -39,31 +38,12 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  deploy:
-    name: Deploy to Kubernetes
-    needs: build-and-push
-    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Set up kubectl
-        uses: azure/setup-kubectl@v3
-
-      - name: Set Kubernetes Context
-        uses: azure/k8s-set-context@v3
-        with:
-          method: kubeconfig
-          kubeconfig: ${{ secrets.KUBE_CONFIG }}
-
-      - name: Deploy to Cluster
+      - name: Print image info
+        if: github.event_name != 'pull_request'
         run: |
-          # Apply the manifests (Deployment + Service)
-          kubectl apply -f deployment.yaml
-          
-          # Force update the image to the new tag (since deployment.yaml might have a static tag)
-          kubectl set image deployment/devops-api-deployment devops-api=${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}
-          
-          # Verify rollout status
-          kubectl rollout status deployment/devops-api-deployment
+          echo "✅ Image pushed successfully!"
+          echo "📦 Image: ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:${{ github.sha }}"
+          echo "📦 Image: ${{ secrets.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest"
+          echo ""
+          echo "🚀 To deploy locally, run:"
+          echo "   ./scripts/deploy-local.sh"
