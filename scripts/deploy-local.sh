@@ -8,7 +8,7 @@ set -e
 # Run this after GitHub Actions builds and pushes the Docker image.
 
 # Configuration
-DOCKER_USERNAME="${DOCKER_USERNAME:-your-dockerhub-username}"
+DOCKER_USERNAME="${DOCKER_USERNAME:benjacastillo}"
 IMAGE_NAME="devops-api"
 IMAGE_TAG="${1:-latest}"  # Use first argument or default to 'latest'
 
